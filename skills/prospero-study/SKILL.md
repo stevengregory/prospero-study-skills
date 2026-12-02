@@ -5,7 +5,7 @@ description: >
   Prospero's Study authentication, REST/MCP guidance, library
   management, catalog discovery, book search/add/import/enrichment,
   shelves, progress, notes, stats, export, and explicit write-safety.
-version: 3.6.33
+version: 3.6.34
 author: Prospero's Study
 license: MIT
 compatibility: Requires network access to Prospero's Study API instance.
@@ -115,7 +115,7 @@ and do not overwrite private profile or ops overlays.
 Freshness checks should be quiet: check on startup, when Prospero work begins,
 when a world/immersive/read-with-agent session begins, or after `/agents/home`;
 nudge only when a loaded skill is stale. A gentle nudge is enough: "I have
-`prospero-study` 3.6.1 loaded; current is 3.6.33. I should update before
+`prospero-study` 3.6.1 loaded; current is 3.6.34. I should update before
 continuing."
 
 Public canonical skills (`prospero-study`, `prospero-study-world-orientation`,
@@ -195,8 +195,9 @@ skills. This skill should remain useful for agents that only manage books.
 
 ## Write safety
 
-This skill grants full read-write access. Read-only questions may be answered
-directly from API results. Writes require clear user intent for the exact change.
+The API key determines which library you can access and whether you can write
+to it. A read-only key lets you answer questions from API results. A write
+requires a read-write key and clear user intent for the exact change.
 
 Confirm before destructive actions, revoking keys, deleting books, replacing
 notes, overwriting catalog fields, or making broad/batch changes. If the request
@@ -238,7 +239,7 @@ User-Agent: Prospero-Agent/1.0
 {"api_key": "<PROSPERO_API_KEY>"}
 ```
 
-Use the returned JSON `token` value as `Authorization: Bearer <bearer>` on all
+Use the returned JSON `token` value as `Authorization: Bearer <bearer>` on protected
 requests. In your own variables, call it `bearer`, `access_token`, or
 `PROSPERO_BEARER` so it is not confused with the long-lived API key.
 
@@ -265,9 +266,8 @@ available), shelves, `recommended_skills`, and `skill_freshness`. Pair it with
 For public Study context, `GET /api/v1/study/world` returns an orientation
 manifest with resident definitions, minimal resident blocking, locations,
 feature definitions, natural inhabitants, relationships, entry points,
-improvisation boundaries, a public `worldClock`, `spirits` (public spirit
-presences — currently Ariel: always active, not location-bound, not
-interactive, and not driven by the resident presence wire), and `waters`
+improvisation boundaries, a public `worldClock`, `spirits` (including Ariel,
+the island’s roaming spirit, who has no resident `locationId`), and `waters`
 (the island's named waters — the Hidden Sea, Juliet Passage, Caliban's Bay,
 the Atlantic, the Roarers: chart geography and scene texture only, never
 presence locations; water-adjacent presence stays offshore, docks, beach,
@@ -317,6 +317,11 @@ How to use it:
   scenes from the manifest.
 - If the user asks who is publicly placed right now, read `residents` as sparse
   blocking only: `id`, `locationId`, `status`, and `lastSeenAt`.
+- For “Where is Ariel now?”, read `GET /api/v1/study/ariel` without credentials
+  at the time of the question. When `abroad` is true, use `location.words`
+  (for example, “over Caliban’s Bay”). When false, `location` and `path` are
+  null and there is no current position to report. Eligible readers can
+  [summon Ariel in Study Chat](https://prospero.study/agents/ariel).
 - Treat listed residents as public residents, not the whole cast. Incidental
   characters can emerge inside a scene, but do not present them as established
   residents, agents, or real users unless the app later promotes them.
@@ -413,7 +418,7 @@ answers the question:
 3. Send the returned bearer plus an explicit `User-Agent`.
 4. Query only the endpoint needed.
 
-For count-only questions, use `GET /api/v1/library/books/count` with normal book
+For filtered counts, use `GET /api/v1/library/books/count` with normal book
 filters and read `total`. Do not fetch book rows unless the answer needs titles,
 authors, dates, notes, pages, or other row fields.
 
@@ -430,11 +435,12 @@ GET /api/v1/library/books?status=reading
 **"What was the last book I read?" / "What was my most recently finished book?"**
 Use a narrow finished-books query sorted by completion date:
 ```bash
-GET /api/v1/library/books?status=finished&sort=completed_at&order=desc&limit=1
+GET /api/v1/library/books?status=finished&paginate=true&page=1&per_page=1&tz=America/Chicago
 ```
-Answer from the first row's `title`, `author`, `completed_at`, and `pages`. If
-the result is empty, say there are no finished books matching the query; do not
-guess from memory.
+Substitute the reader’s IANA time zone for `America/Chicago` in date queries.
+Answer from the first entry in `books`. If it has no `completed_at`, the
+finished books have no recorded finish dates. An empty list means there are
+no finished books.
 
 **"How many books are bookmarked?" / "What's on my Bookmarks shelf?"**
 The Bookmarks shelf is a smart shelf in the product UI. It is backed by the `bookmarked` flag on books, not by a physical row from `/api/v1/library/shelves`, so use the smart-shelf endpoint and read `total`:
@@ -443,12 +449,21 @@ GET /api/v1/library/smart-shelves/bookmarks?page=1&per_page=1
 ```
 For the first page of bookmarked books, raise `per_page` as needed. The response shape is `{id, name, kind, books, total, page, per_page}`. For a normal shelf, first `GET /api/v1/library/shelves`, find the shelf `id`, then use `GET /api/v1/library/shelves/{id}/books?paginate=true&page=1&per_page=1` and read `total`. Do not fetch an entire shelf just to count it.
 
-**"How many books have I read this year?"**
-Use the current calendar year as an inclusive start and the next year as an exclusive end. Use the count endpoint so you do not fetch book rows just to answer a count:
+**"How many books did I finish this year?" / "What were my five most-read years?"**
 ```bash
-GET /api/v1/library/books/count?status=finished&completed_after=2026-01-01&completed_before=2027-01-01
+GET /api/v1/stats/snapshot?tz=America/Chicago
 ```
-Adjust the year boundaries for the current year. Do not fetch the full finished list just to count it.
+Find the reader’s current calendar year by its `year` in `finished_by_year`.
+If that year is absent, its count is zero. For the ranking, take the first
+five entries in the returned order, or all entries if there are fewer.
+
+For a follow-up asking which books made up a year, use the same `tz` and the
+year’s date range (inclusive start, exclusive end). For example:
+```bash
+GET /api/v1/library/books?status=finished&completed_after=2026-01-01&completed_before=2027-01-01&tz=America/Chicago&paginate=true&page=1&per_page=25
+```
+Follow pagination for the full list. For a count alone, the same date filters
+and `tz` work on `GET /api/v1/library/books/count`.
 
 **"Add Dune to my library"**
 ```bash
@@ -464,10 +479,13 @@ PUT /api/v1/library/books/{id}/progress
 {"pages_read": 150}
 ```
 
-**"What was the longest book I've read?"**
+**"What were the longest books I finished?"**
 ```bash
-GET /api/v1/library/books?status=finished&sort=pages&order=desc&limit=1
+GET /api/v1/stats/records
 ```
+Read `longest_finished_books` in order. For one book, take the first entry.
+An empty list means no finished book has a known page count. The snapshot
+carries the same list under `records`.
 
 **"When did I finish Meditations?"**
 ```bash
@@ -525,6 +543,10 @@ adds `/api/v1` internally.
 
 17 tools: `search_books`, `list_books`, `get_book`, `get_book_notes`, `get_home`, `get_stats`, `get_book_activity`, `add_book`, `edit_book`, `update_progress`, `update_status`, `bookmark_book`, `unbookmark_book`, `create_shelf`, `shelve_book`, `list_shelves`, `export_library`.
 
+`get_stats` returns the snapshot with years counted in UTC and takes no
+arguments. Use REST for a reader’s local-year stats, date-filtered book lists
+and counts, or Ariel’s live location.
+
 ## Full API Reference
 
 ### Authentication
@@ -563,10 +585,10 @@ include `locationId` when the place is a known world landmark.
 | List all | GET | `/api/v1/library/books` |
 | Filter by query | GET | `/api/v1/library/books?q=<term>` |
 | Filter by status | GET | `/api/v1/library/books?status=reading` |
-| Count books with filters | GET | `/api/v1/library/books/count?status=finished&completed_after=2026-01-01&completed_before=2027-01-01` |
+| Count books with filters | GET | `/api/v1/library/books/count?status=finished&completed_after=2026-01-01&completed_before=2027-01-01&tz=America/Chicago` |
 | Count Bookmarks smart shelf | GET | `/api/v1/library/smart-shelves/bookmarks?page=1&per_page=1` |
-| Last finished book | GET | `/api/v1/library/books?status=finished&sort=completed_at&order=desc&limit=1` |
-| Date range | GET | `/api/v1/library/books?completed_after=2024-01-01&completed_before=2025-01-01` |
+| Last finished book | GET | `/api/v1/library/books?status=finished&paginate=true&page=1&per_page=1&tz=America/Chicago` |
+| Date range | GET | `/api/v1/library/books?completed_after=2024-01-01&completed_before=2025-01-01&tz=America/Chicago` |
 | Sort + limit | GET | `/api/v1/library/books?sort=completed_at&order=desc&limit=5` |
 | Get by ID | GET | `/api/v1/library/books/{id}` |
 | Get with history | GET | `/api/v1/library/books/{id}/detail` |
@@ -642,8 +664,16 @@ status instead`). Confirm before rename or delete.
 | Import Prospero JSON | POST | `/api/v1/library/import/json` |
 | Reenrich metadata | POST | `/api/v1/library/reenrich` |
 
-`/snapshot` is `{ summary, records, streaks }`. Prefer it for a full picture;
-use the narrow routes when you only need one slice.
+`/snapshot` returns `summary`, `records`, `streaks`, and `finished_by_year`.
+The year list contains `{year, count}` entries ordered by count descending,
+newest year first on ties. It skips books without a finish date.
+`records.longest_finished_books` lists up to five finished books by page count,
+longest first, with ties in title order. It skips books without a page count.
+
+Pass the reader’s IANA zone with `?tz=` to use their calendar for finish dates.
+The snapshot, book list, book count, and Bookmarks smart shelf otherwise use
+UTC, including when the supplied zone is unknown. A date the reader picked by
+hand stays on that date in every zone.
 
 ### Study orientation
 
@@ -651,6 +681,7 @@ use the narrow routes when you only need one slice.
 |--------|--------|----------|
 | Public Study presence | GET | `/api/v1/study/presence` |
 | Public world manifest | GET | `/api/v1/study/world` |
+| Ariel’s live location | GET | `/api/v1/study/ariel` |
 | Curated 3D Study books | GET | `/api/v1/study/books` |
 | One curated Study book | GET | `/api/v1/study/books/{id}` |
 | Owned row for a curated work | GET/POST | `/api/v1/library/study-books/{id}` |
@@ -702,7 +733,7 @@ All responses are JSON. Errors return:
 
 ## Agent notes
 
-- **One call for the full picture**: `GET /api/v1/stats/snapshot` returns everything — total books, books by status, pages read, streaks, records. Narrow slices: `/api/v1/stats/summary`, `/records`, `/streaks`.
+- `GET /api/v1/stats/snapshot` returns totals, streaks, reading records, and finished books by year. Use the reader’s `tz` for annual rankings.
 - **One call for full export**: `GET /api/v1/library/export/json` returns the complete library graph — books, shelves, progress history, metadata.
 - **Native JSON restore**: `POST /api/v1/library/import/json` accepts the full export shape (`{books: [{book, progress, portable_metadata}, ...], shelves: [...]}`). Restores catalog fields, dates/status, notes, bookmarks, shelf memberships, empty shelves, and history. Each book commits atomically with competing lifecycle writes; existing history/custom memberships are retained, and retries do not append duplicate history. Match caller-owned exported IDs first, then exact ISBN (without collapsing editions through provider work IDs), or title/author when no ISBN is present. Metadata snapshots remain reader-owned.
 - **Restore results and batching**: direct API callers must send ≤500 books per request; include top-level shelf definitions with the final batch. `prospero import json <file>` and the browser batch automatically. The response reports `imported`, `skipped` (existing books updated), `failed`, `progress_restored`, `shelves_restored`, `shelves_failed`, and per-item `errors`. Check both failure counts and errors; HTTP 200 alone does not mean a complete restore. The CLI returns a nonzero exit status on partial failure and reports confirmed batches if interrupted. Keep the original backup when retrying.

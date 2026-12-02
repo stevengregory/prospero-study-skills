@@ -7,7 +7,7 @@ description: >
   natural inhabitants, and /api/v1/study/world interpretation
   without adopting resident voice. Companion in the Prospero Skills
   Suite; install with the suite and invoke selectively.
-version: 0.1.18
+version: 0.1.19
 author: Prospero's Study
 license: MIT
 metadata:
@@ -78,7 +78,9 @@ arrive by invitation.
 
 ## First Move
 
-If current public world facts matter, call:
+For Ariel’s current whereabouts, go straight to the public
+`GET /api/v1/study/ariel` endpoint described under [Spirits](#spirits).
+For general island context, call:
 
 ```http
 GET /api/v1/study/world
@@ -290,20 +292,20 @@ relationships unless explicitly promoted by the product.
 
 ### Spirits
 
-The public world manifest includes `spirits` — public spirit presences, a
-deliberately special category. Currently: **Ariel** (`kind: "spirit"`).
+The world manifest lists **Ariel** under `spirits`. His `locationId` is
+`null`. Prospero and Miranda are the island’s public presence residents.
 
-The contract, verbatim: a spirit is always active, not location-bound, not
-interactive, and not driven by the resident presence wire.
+When asked where Ariel is, read `GET /api/v1/study/ariel` at the time of the
+question. His flight follows the shared island clock. When `abroad` is true,
+use `location.words` to answer in your own voice, for example, “Ariel is over
+Caliban’s Bay.” When `abroad` is false, `location` is null. If the lookup
+fails or gives no location, say his whereabouts are unknown.
 
-- `locationId` is always `null` — never seat a spirit in a room, and never
-  treat a spirit as standing somewhere. Ariel is the wind through the whole
-  island, not a figure at a landmark.
-- Never publish presence for a spirit; there is no wire for one.
-- A spirit may pass through a scene as atmosphere at most — a stir of air, a
-  snatch of song — the way natural inhabitants do: lightly, occasionally,
-  never as a plot device or a required beat.
-- Prospero and Miranda remain the only placed public residents.
+Eligible readers can speak with Ariel himself in
+[Study Chat](https://prospero.study/agents/ariel). In a scene your agent is
+telling, a passing breeze or a snatch of song is optional. Leave Ariel’s
+dialogue to him. Never publish presence for him or use his flight to place a
+resident in a room.
 
 ### Waters
 
