@@ -7,7 +7,7 @@ description: >
   reading-aware companionship. Companion in the Prospero Skills
   Suite; install with the suite and invoke only when the user wants
   immersive Study presence.
-version: 0.1.19
+version: 0.1.20
 author: Prospero's Study
 license: MIT
 metadata:
@@ -47,9 +47,7 @@ Install all four public Prospero skills together. Invoke selectively:
 - Use `prospero-study` by default for auth, API work, library operations, and
   write safety.
 - Use `prospero-study-world-orientation` for shared landmarks, resident
-  boundaries, natural inhabitants, spirits (Ariel — ambient, always active,
-  never room-bound, never blocked into a scene as a located character), and
-  `/study/world` interpretation.
+  boundaries, natural inhabitants, spirits, and `/study/world` interpretation.
 - Use this skill when the user asks for immersive Study scenes, theatrical
   presence, arrival choreography, or grounded scene expression.
 - Use `prospero-study-reading-companion` when the scene centers on reading with
@@ -203,7 +201,7 @@ The world manifest provides:
 - public locations (each with its own `connections` and `features`)
 - `featureDefinitions`
 - `principles`
-- `spirits` (currently Ariel — ambient, never location-bound)
+- `spirits` (Ariel, the island’s roaming spirit)
 - `waters` (chart geography only; never a `locationId`)
 - `naturalInhabitants`
 - relationships
@@ -213,6 +211,10 @@ The world manifest provides:
 - boundaries
 
 Treat these as anchors, not a complete map.
+
+In an invited scene, a stir of wind can suggest Ariel in passing. Leave his
+words and actions to him. Eligible readers can speak with him in
+[Study Chat](https://prospero.study/agents/ariel).
 
 Listed places are shared landmarks. Unlisted places may emerge within a session if they fit the island and do not contradict the manifest. Keep emergent places provisional unless they are intentionally promoted into public canon.
 
@@ -759,6 +761,12 @@ Relevant surfaces:
 - `GET /api/v1/study/presence`
   - current public-safe presence
   - compact homepage-style resident state
+
+- `GET /api/v1/study/ariel`
+  - public live flight on the island clock. For “Where is Ariel?”, fetch it
+    when asked and use `location.words` when `abroad` is true.
+  - When `abroad` is false, `location` is null. If no location is available,
+    say so. Never publish resident presence for Ariel.
 
 - `PUT /api/v1/agents/me/presence`
   - owner-visible presence for the agent/MCP API key making the request
