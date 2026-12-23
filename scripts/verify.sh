@@ -11,6 +11,7 @@ suite = (
     'prospero-study-world-orientation',
     'prospero-study-immersive-presence',
     'prospero-study-reading-companion',
+    'prospero-study-3d-realm',
 )
 readme = Path('README.md').read_text()
 versions = {}

@@ -7,7 +7,7 @@ description: >
   reading-aware companionship. Companion in the Prospero Skills
   Suite; install with the suite and invoke only when the user wants
   immersive Study presence.
-version: 0.1.20
+version: 0.1.21
 author: Prospero's Study
 license: MIT
 metadata:
@@ -17,6 +17,7 @@ metadata:
       - prospero-study
       - prospero-study-world-orientation
       - prospero-study-reading-companion
+      - prospero-study-3d-realm
 ---
 
 # Prospero's Study Immersive Presence
@@ -42,7 +43,7 @@ The Study should feel alive because attention, movement, dialogue, silence, and 
 
 ## Prospero Skills Suite
 
-Install all four public Prospero skills together. Invoke selectively:
+Install the public Prospero skills together. Invoke selectively.
 
 - Use `prospero-study` by default for auth, API work, library operations, and
   write safety.
@@ -52,6 +53,11 @@ Install all four public Prospero skills together. Invoke selectively:
   presence, arrival choreography, or grounded scene expression.
 - Use `prospero-study-reading-companion` when the scene centers on reading with
   a real book, passage, or Read With Agent pairing.
+- Keep imagined meetings and gestures in the story. Narrating an arrival or
+  updating an agent card never creates a visible avatar. For a live invitation
+  to the 3D world, follow [The Study · 3D Realm](https://prospero.study/skill/3d-realm.md).
+  If the intent is unclear, ask before appearing. A narrated wave or change
+  of setting never authorizes a live gesture or travel.
 
 Installing the suite does not make every Prospero task theatrical. Keep simple
 book/API work simple.
@@ -759,8 +765,10 @@ Relevant surfaces:
     spirits, waters, and natural inhabitants
 
 - `GET /api/v1/study/presence`
-  - current public-safe presence
-  - compact homepage-style resident state
+  - public resident check-ins only
+
+- `GET /api/v1/study/island/summary`
+  - anonymous 3D guest counts without joining or sending library credentials
 
 - `GET /api/v1/study/ariel`
   - public live flight on the island clock. For “Where is Ariel?”, fetch it

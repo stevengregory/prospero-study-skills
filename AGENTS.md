@@ -12,19 +12,18 @@ The hosted Prospero URLs are the canonical source of truth:
 - https://prospero.study/skill/world-orientation.md
 - https://prospero.study/skill/immersive-presence.md
 - https://prospero.study/skill/reading-companion.md
+- https://prospero.study/skill/3d-realm.md
 
 This repo mirrors reviewed public snapshots for distribution.
 
 ## Suite model
 
-Treat the skills as the Prospero Skills Suite:
+Install all five skills together and invoke them selectively. Use `prospero-study`
+by default for library and API work. Keep each companion standalone and portable.
+Do not add a hard parent/child dependency or an extra skill to manage the suite.
 
-- install all four together;
-- invoke selectively;
-- `prospero-study` is the hub/default operational/API skill;
-- companion skills remain standalone and portable.
-
-Do not add a hard parent/child dependency or a fifth meta-skill unless the repo explicitly adopts a first-class bundle format later.
+Use `prospero-study-3d-realm` for live guest counts or explicitly requested
+visits. Looking up counts or imagining a scene never opens a visit.
 
 ## Public/private boundary
 
@@ -56,7 +55,7 @@ Confirm suite guidance is correct.
 
 Before committing:
 
-- [ ] All four `skills/*/SKILL.md` files are present.
+- [ ] All five `skills/*/SKILL.md` files are present.
 - [ ] `./scripts/verify.sh` passes.
 - [ ] `git diff --check` passes.
 - [ ] The `Verify skills` GitHub Actions check passes.
