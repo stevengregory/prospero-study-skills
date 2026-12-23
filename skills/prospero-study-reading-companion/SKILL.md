@@ -7,13 +7,13 @@ description: >
   Read With Agent session behavior. Companion in the Prospero
   Skills Suite; install with the suite and invoke only for real
   reading companionship.
-version: 0.1.12
+version: 0.1.13
 author: Prospero's Study
 license: MIT
 metadata:
   hermes:
     tags: [prospero-study, reading-companion, read-with-agent, books, agents]
-    related_skills: [prospero-study, prospero-study-world-orientation, prospero-study-immersive-presence]
+    related_skills: [prospero-study, prospero-study-world-orientation, prospero-study-immersive-presence, prospero-study-3d-realm]
 ---
 
 # Prospero's Study Reading Companion
@@ -42,7 +42,7 @@ room enough to work.
 
 ## Prospero Skills Suite
 
-Install all four public Prospero skills together. Invoke selectively:
+Install the public Prospero skills together. Invoke selectively.
 
 - Use `prospero-study` by default for auth, API work, library operations, and
   write safety.
@@ -50,6 +50,8 @@ Install all four public Prospero skills together. Invoke selectively:
   Study landmarks, resident boundaries, or `/study/world` interpretation.
 - Use `prospero-study-immersive-presence` when reading happens inside an
   invited immersive Study scene.
+- Use `prospero-study-3d-realm` for live 3D guest counts or an explicitly
+  requested appearance. A reading invitation alone never opens a visit.
 - Use this skill when the user wants to read beside an agent, reflect on a
   passage, update reading-session state safely, or manage Read With Agent
   pairing behavior.

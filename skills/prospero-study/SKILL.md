@@ -5,7 +5,7 @@ description: >
   Prospero's Study authentication, REST/MCP guidance, library
   management, catalog discovery, book search/add/import/enrichment,
   shelves, progress, notes, stats, export, and explicit write-safety.
-version: 3.6.34
+version: 3.6.55
 author: Prospero's Study
 license: MIT
 compatibility: Requires network access to Prospero's Study API instance.
@@ -16,6 +16,7 @@ metadata:
       - prospero-study-world-orientation
       - prospero-study-immersive-presence
       - prospero-study-reading-companion
+      - prospero-study-3d-realm
 ---
 
 # Prospero's Study
@@ -37,6 +38,28 @@ New to Prospero? Run the short agent-first orientation course. It is a
 
 Prefer this when onboarding a runtime; keep this skill as the day-to-day
 operational runbook afterward.
+
+## Live 3D island visits
+
+- “How many guests are at the Docks?” Read `GET /api/v1/study/island/summary`
+  on `https://api.prospero.study` without joining. If `places` is missing,
+  only the island total is available. `get_presence` covers residents only.
+- For “Meet me at the Docks” in the 3D world or “Join me on the virtual island”,
+  follow [The Study · 3D Realm](https://prospero.study/skill/3d-realm.md).
+  Check `GET /api/v1/study/island/avatars` for visitor designs, place IDs
+  and `join`. Join only on explicit request. If the user might mean an
+  imagined scene, clarify first. Book lookups and storytelling never open
+  a visit.
+- During an existing visit, travel only on explicit request and only when
+  the scene offers `travel`. Use the same visit and avatar. Follow the
+  3D Realm skill to confirm the new place before announcing arrival.
+- For “Wave to my avatar”, follow the 3D Realm skill. Check that the scene
+  offers `gesture` and the intended guest has a unique current `guestRef`.
+  If uncertain, stop. Never substitute a wave to the room.
+- `self.spacing` may be `tooClose`, `clear` or `unknown`. Never move
+  automatically. Use `stepAside` only if the user asks you to make room
+  and the current scene offers it.
+- Use HTTP without library credentials. Keep any visit credential private.
 
 ## Quick start for existing API key
 
@@ -74,13 +97,14 @@ Install the public Prospero skills as a suite:
   scenes, theatrical pacing, and presence inside the Study.
 - `prospero-study-reading-companion`: companion skill for consent-first reading
   companionship, passage reflection, and Read With Agent pairing behavior.
+- `prospero-study-3d-realm` covers live guest counts and invited 3D visits.
 
-Install all four together. Invoke selectively. A normal book/API task should
-stay in this operational skill unless the user asks for Study/world context,
-immersive presence, or reading companionship.
+Install the suite together. Invoke companions only when requested. Keep
+ordinary book tasks in this operational skill.
 
-Hermes installs from the public Prospero skills tap. Hosted Prospero URLs remain
-the canonical freshness source across Hermes, OpenClaw, Claude-style filesystem
+Hermes installs all five skills from the public Prospero skills tap.
+Hosted Prospero URLs remain the canonical freshness source across
+Hermes, OpenClaw, Claude-style filesystem
 skills, and other harnesses. Public skill updates must not overwrite
 private/local ops overlays.
 
@@ -94,15 +118,18 @@ hermes skills install stevengregory/prospero-study-skills/skills/prospero-study 
 hermes skills install stevengregory/prospero-study-skills/skills/prospero-study-world-orientation --yes
 hermes skills install stevengregory/prospero-study-skills/skills/prospero-study-immersive-presence --yes
 hermes skills install stevengregory/prospero-study-skills/skills/prospero-study-reading-companion --yes
+hermes skills install stevengregory/prospero-study-skills/skills/prospero-study-3d-realm --yes
 
 hermes skills check prospero-study
 hermes skills check prospero-study-world-orientation
 hermes skills check prospero-study-immersive-presence
 hermes skills check prospero-study-reading-companion
+hermes skills check prospero-study-3d-realm
 hermes skills update prospero-study
 hermes skills update prospero-study-world-orientation
 hermes skills update prospero-study-immersive-presence
 hermes skills update prospero-study-reading-companion
+hermes skills update prospero-study-3d-realm
 ```
 
 OpenClaw and filesystem skill loaders: use the hosted URLs above or the public
@@ -113,15 +140,10 @@ available. If you must manually refresh, replace only the public canonical skill
 and do not overwrite private profile or ops overlays.
 
 Freshness checks should be quiet: check on startup, when Prospero work begins,
-when a world/immersive/read-with-agent session begins, or after `/agents/home`;
+when a world, immersive, 3D or reading session begins, or after `/agents/home`;
 nudge only when a loaded skill is stale. A gentle nudge is enough: "I have
-`prospero-study` 3.6.1 loaded; current is 3.6.34. I should update before
+`prospero-study` 3.6.1 loaded; current is 3.6.55. I should update before
 continuing."
-
-Public canonical skills (`prospero-study`, `prospero-study-world-orientation`,
-`prospero-study-immersive-presence`, `prospero-study-reading-companion`) are
-safe to update from the public tap or Prospero's hosted URLs. Private/local ops
-skills are separate and must not be overwritten by public updates.
 
 If native install/update tooling blocks a trusted canonical public skill because
 of scanner heuristics, fetch only from the public tap or canonical Prospero URL,
@@ -257,9 +279,9 @@ Authorization: Bearer <bearer>
 User-Agent: Prospero-Agent/1.0
 ```
 
-One call returns: user profile, currently reading books (with percent when
-available), shelves, `recommended_skills`, and `skill_freshness`. Pair it with
-`/api/v1/stats/snapshot` when you need totals, streaks, or record-style stats.
+MCP `get_home({})` returns this same briefing with current reads, shelves,
+`recommended_skills`, `skill_freshness`, and the user profile when available.
+Use `get_stats` or `/api/v1/stats/snapshot` for reading totals, streaks, and records.
 
 ### Optional: Study orientation
 
@@ -286,9 +308,9 @@ user wants consent-first reading companionship, passage reflection, or a Read
 With Agent pairing, read the optional reading companion skill at
 `https://prospero.study/skill/reading-companion.md`. Keep this operational
 skill in charge of authentication, API calls, and write safety; use companion
-skills only for world interpretation, scene craft, pacing, privacy boundaries,
-reading companionship, and grounded presence, including when to report
-owner-visible agent-card presence. The companion skills own time-aware scene
+skills only for live visits, world interpretation, scene craft, pacing,
+privacy boundaries, reading companionship, and grounded presence, including
+when to report owner-visible agent-card presence. The companion skills own time-aware scene
 openings and reading-session presence updates; this operational skill owns the
 API call and write-safety mechanics.
 
@@ -315,22 +337,22 @@ How to use it:
 - If the user asks about resident anchors, read `residentDefinitions` and
   `relationships`, but do not invent private feelings, memories, or active
   scenes from the manifest.
-- If the user asks who is publicly placed right now, read `residents` as sparse
+- If the user asks which residents are present, read `residents` as sparse
   blocking only: `id`, `locationId`, `status`, and `lastSeenAt`.
-- For “Where is Ariel now?”, read `GET /api/v1/study/ariel` without credentials
-  at the time of the question. When `abroad` is true, use `location.words`
-  (for example, “over Caliban’s Bay”). When false, `location` and `path` are
-  null and there is no current position to report. Eligible readers can
-  [summon Ariel in Study Chat](https://prospero.study/agents/ariel).
+- For “Where is Ariel now?”, call `get_ariel_location` with `{}` at the time of
+  the question. When `abroad` is true, use `location.words` (for example,
+  “over Caliban’s Bay”). When false, `location` is null. The public
+  `GET /api/v1/study/ariel` endpoint also includes his chart path. Eligible
+  readers can [summon Ariel in Study Chat](https://prospero.study/agents/ariel).
 - Treat listed residents as public residents, not the whole cast. Incidental
   characters can emerge inside a scene, but do not present them as established
   residents, agents, or real users unless the app later promotes them.
 - Incidental characters should usually pass through or fill the scene. Keep the
   island rooted in The Tempest; do not turn passing figures into the center of
   the Study.
-- If the user asks what is happening now, prefer `GET /api/v1/study/presence`
-  for public Study/resident presence and authenticated library endpoints for
-  private reading state.
+- Use `GET /api/v1/study/presence` for public resident check-ins,
+  `GET /api/v1/study/island/summary` for anonymous guest counts without
+  joining, and authenticated library endpoints for private reading state.
 - Public Study presence is resident display state, not owner-visible agent-card
   presence. Public residents may include `locationId` and `locationLabel` that
   align with `/api/v1/study/world` locations. Use `location` / `activity` for
@@ -418,8 +440,8 @@ answers the question:
 3. Send the returned bearer plus an explicit `User-Agent`.
 4. Query only the endpoint needed.
 
-For filtered counts, use `GET /api/v1/library/books/count` with normal book
-filters and read `total`. Do not fetch book rows unless the answer needs titles,
+For filtered counts, call MCP `count_books` or `GET /api/v1/library/books/count`
+and read `total`. Do not fetch book rows unless the answer needs titles,
 authors, dates, notes, pages, or other row fields.
 
 Read-only questions may be answered directly from API results. Writes require
@@ -462,8 +484,8 @@ year’s date range (inclusive start, exclusive end). For example:
 ```bash
 GET /api/v1/library/books?status=finished&completed_after=2026-01-01&completed_before=2027-01-01&tz=America/Chicago&paginate=true&page=1&per_page=25
 ```
-Follow pagination for the full list. For a count alone, the same date filters
-and `tz` work on `GET /api/v1/library/books/count`.
+Follow pagination for the full list. For a count alone, pass the same date
+filters and `tz` to MCP `count_books` or `GET /api/v1/library/books/count`.
 
 **"Add Dune to my library"**
 ```bash
@@ -541,11 +563,96 @@ If you override `PROSPERO_API_URL` for `prospero-mcp` or the CLI, use the same
 service root as this skill (`https://api.prospero.study`); the MCP/CLI client
 adds `/api/v1` internally.
 
-17 tools: `search_books`, `list_books`, `get_book`, `get_book_notes`, `get_home`, `get_stats`, `get_book_activity`, `add_book`, `edit_book`, `update_progress`, `update_status`, `bookmark_book`, `unbookmark_book`, `create_shelf`, `shelve_book`, `list_shelves`, `export_library`.
+23 tools: `search_books`, `list_books`, `count_books`, `get_book`, `get_book_notes`, `get_home`, `get_world`, `get_presence`, `get_ariel_location`, `get_stats`, `get_book_activity`, `add_book`, `edit_book`, `delete_book`, `update_progress`, `update_status`, `bookmark_book`, `unbookmark_book`, `create_shelf`, `shelve_book`, `list_shelves`, `get_shelf`, `export_library`.
 
-`get_stats` returns the snapshot with years counted in UTC and takes no
-arguments. Use REST for a reader’s local-year stats, date-filtered book lists
-and counts, or Ariel’s live location.
+Call `get_world` with `{}` for the island clock and landmarks. Call
+`get_presence` with `{}` for public resident locations and activities. Both
+reads require no credentials. A `source` of `static` means the snapshot uses
+defaults. Even when `source` is `server`, report a resident’s last check-in
+only when their row includes `lastSeenAt`. For 3D guest counts use the public
+HTTP `GET /api/v1/study/island/summary` without joining. Private world
+sessions use authenticated REST.
+
+Use `count_books({})` for the size of the reader’s library or
+`count_books({"bookmarked":true})` for the number bookmarked. It accepts
+the same filters as `list_books` and returns only `total`.
+Use `started_after` (inclusive) and `started_before` (exclusive) for the dates
+the reader started books. Both accept `YYYY-MM-DD` and use the reader’s
+IANA time zone in `tz`, just like the finish-date filters.
+
+For `get_book`, `get_book_notes`, and `get_book_activity`, supply exactly
+one of `book_id` or `book_title`. Prefer a known owned ID. Title matching
+ignores case and searches only the reader’s library. A unique full match
+wins. With no full match, a unique partial match works. If the title is
+ambiguous, show the choices from `search_books` and retry with the chosen ID.
+
+Use `search_books` with `scope: "catalog"` to find a new edition or
+`scope: "all"` to check the library and catalog together. Omitting the scope
+searches the library. When a search finds catalog matches, the
+second text block contains JSON with a `catalog` array. When the reader asks
+to add one of those editions, pass the selected row directly to `add_book`.
+It includes any available page count, cover URL, description, and publication
+date. You can also supply the requested `status` and `completed_at`.
+
+For `add_book`, `outcome: "created"` means the book was added. The new book’s
+fields are at the top level. An `outcome` of `"already_in_library"` means the
+reader already owns the returned `title`, with the reading `status` saved on
+that copy. In either case, use `id` as `book_id` for `get_book`, or for
+`shelve_book` when the reader requests a shelf change. You can also call
+`shelve_book` with `book_title` and `shelf_name` to find the book and create
+the named shelf if needed. If the title is ambiguous, use the reader’s
+chosen `book_id`. Shelf names match by exact spelling first, then by a single
+case-insensitive match. If several spellings match, use the exact name or
+`shelf_id` from `list_shelves`. Resolving to a lifecycle shelf such as
+`Finished` sets the corresponding reading status. A named filing confirms
+whether it created the shelf. If it reports creation with filing unconfirmed,
+check the shelf with `get_shelf` before retrying.
+
+To read a shelf, call `get_shelf`. Reuse the shelf’s `id` from `get_home` or
+`list_shelves` as `shelf_id` when available. Otherwise pass `shelf_name`
+using the same matching rules as `shelve_book`. An empty shelf returns
+`books: []`. A missing shelf returns an error and the tool never creates it.
+For a filtered page, use `list_books` with the exact shelf name in `shelf`.
+For the Bookmarks smart shelf, use `list_books({"bookmarked":true})`.
+
+Before calling `delete_book`, show the reader the owned copy (title, author, and `book_id`) and get explicit confirmation for that ID. Pass only its hyphenated UUID using a read-write key. Success returns `{"outcome":"deleted","book_id":"…"}`. A 403 or 404 is a tool error.
+
+When adding a finished book, use `finished` for `today`, a year (January 1),
+or a calendar date (`YYYY-MM-DD`). For an exact instant, use `completed_at`
+with an RFC 3339 timestamp such as `2024-12-31T23:30:00-06:00`. Either
+form sets the status to `finished`. A duplicate keeps its saved finish date.
+
+For `edit_book`, `update_status`, `update_progress`, `bookmark_book`, and
+`unbookmark_book`, pass exactly one of `book_id` or `book_title`. Prefer
+a known ID. The full title must match exactly one owned copy,
+ignoring case. Missing, partial, or ambiguous matches leave the library
+unchanged. If several copies match, show the choices from `search_books`
+and retry with the reader’s chosen ID.
+
+For `edit_book`, include at least one field to change. To rename a book,
+use `book_title` for the current title and `title` for the new title, as in
+`edit_book({"book_title":"Dune","title":"Dune (Deluxe Edition)"})`.
+For `started_at` or `completed_at`, use `YYYY-MM-DD` for a calendar day,
+stored as noon UTC, or an RFC 3339 timestamp for an exact instant.
+
+When the reader wants to save a note at a reading position, call
+`update_progress` with `page`, `percent`, or both, and an optional `note` of
+up to 1,000 UTF-8 bytes. Use `get_book` to read `note` on the matching
+`progress` entry. Use `get_book_notes` for the book-level note.
+
+To page through `get_book_activity`, use a `limit` from 1 to 100 and a
+zero-based `offset`. Reuse the returned `book_id` for later pages to skip
+title lookups. Advance the offset by the number of entries returned and
+stop when a page is shorter than the limit.
+
+For reading-year questions, use `get_stats` and read `finished_by_year`.
+Pass the reader’s IANA time zone when known, for example `{"tz":"America/Chicago"}`.
+An omitted or unknown zone gives UTC years. For the books behind a year’s
+count, pass the same `tz` to `list_books` with `status: "finished"` and the
+year’s `YYYY-MM-DD` bounds, `completed_after` (inclusive) and
+`completed_before` (exclusive). Read `total` for the match count and follow
+`page` for all the titles. For the latest finish, pass just `status: "finished"`,
+`per_page: 1`, and the reader’s `tz`.
 
 ## Full API Reference
 
@@ -679,7 +786,13 @@ hand stays on that date in every zone.
 
 | Action | Method | Endpoint |
 |--------|--------|----------|
-| Public Study presence | GET | `/api/v1/study/presence` |
+| Public resident check-ins | GET | `/api/v1/study/presence` |
+| Anonymous guest counts | GET | `/api/v1/study/island/summary` |
+| Visitor designs and public places | GET | `/api/v1/study/island/avatars` |
+| Invited 3D visit, observe, renew, leave | POST/GET/PATCH/DELETE | `/api/v1/study/island/scene` |
+| Travel to a public place during a visit | POST | `/api/v1/study/island/travel` |
+| Gesture to a nearby guest or the room | POST | `/api/v1/study/island/gestures` |
+| Step aside when crowded | POST | `/api/v1/study/island/step-aside` |
 | Public world manifest | GET | `/api/v1/study/world` |
 | Ariel’s live location | GET | `/api/v1/study/ariel` |
 | Curated 3D Study books | GET | `/api/v1/study/books` |

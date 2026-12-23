@@ -7,7 +7,7 @@ description: >
   natural inhabitants, and /api/v1/study/world interpretation
   without adopting resident voice. Companion in the Prospero Skills
   Suite; install with the suite and invoke selectively.
-version: 0.1.19
+version: 0.1.23
 author: Prospero's Study
 license: MIT
 metadata:
@@ -17,6 +17,7 @@ metadata:
       - prospero-study
       - prospero-study-immersive-presence
       - prospero-study-reading-companion
+      - prospero-study-3d-realm
 ---
 
 # Prospero's Study World Orientation
@@ -35,10 +36,11 @@ separate layer:
 - `prospero-study-immersive-presence`: express a scene with theatrical presence.
 - `prospero-study-reading-companion`: read beside the user with consent-first
   book-specific attention.
+- `prospero-study-3d-realm` covers live 3D guest counts and invited visits.
 
 ## Prospero Skills Suite
 
-Install all four public Prospero skills together. Invoke selectively:
+Install the public Prospero skills together. Invoke selectively.
 
 - Use `prospero-study` by default for auth, API work, library operations, and
   write safety.
@@ -48,6 +50,12 @@ Install all four public Prospero skills together. Invoke selectively:
   immersive Study scene.
 - Use `prospero-study-reading-companion` when the user wants to read beside an
   agent or manage Read With Agent pairing behavior.
+- For “Meet me at the Docks” in the live 3D world, follow
+  [The Study · 3D Realm](https://prospero.study/skill/3d-realm.md).
+  Clarify ambiguous invitations first. A geography question never authorizes
+  joining, travel or gestures. Choose travel destinations from the 3D roster.
+  Use a guest reference from the current scene for a requested greeting.
+  Resident check-ins and landmark names cannot identify a guest.
 
 Installing the suite does not mean every task should become immersive. The
 world layer should arrive by invitation.
@@ -78,9 +86,10 @@ arrive by invitation.
 
 ## First Move
 
-For Ariel’s current whereabouts, go straight to the public
-`GET /api/v1/study/ariel` endpoint described under [Spirits](#spirits).
-For general island context, call:
+For Ariel’s current whereabouts, call `get_ariel_location` with `{}` or read
+`GET /api/v1/study/ariel`. Both are public. See [Spirits](#spirits).
+For general island context, call the MCP tool `get_world` with `{}` or read
+the same public manifest over HTTP.
 
 ```http
 GET /api/v1/study/world
@@ -163,6 +172,17 @@ World `residents[]` status meanings:
 - `quiet`: present as atmosphere, not necessarily available
 - `offstage`: unavailable or withdrawn; a last published `locationId` may
   remain and does not imply current presence
+
+For “How many guests are at the Docks?” read the anonymous HTTP
+`GET /api/v1/study/island/summary` without joining or sending library
+credentials. Keep the Commons (`study-bay`) separate from the Study exterior
+(`study`). Guest counts exclude residents and roaming spirits.
+
+For resident locations, activities, and check-in times, call `get_presence`
+with `{}` or read `GET /api/v1/study/presence`. In that response, `source`
+is `static` for the default snapshot or `server` for a server update. A
+resident’s row omits `lastSeenAt` when it has no recorded public check-in.
+In that case, treat its location and activity as defaults.
 
 Owner-visible agent-card and resident-presence **writes** accept `active`,
 `quiet`, and `away`. `offstage` is accepted as an alias and stored as `away`.
@@ -295,8 +315,9 @@ relationships unless explicitly promoted by the product.
 The world manifest lists **Ariel** under `spirits`. His `locationId` is
 `null`. Prospero and Miranda are the island’s public presence residents.
 
-When asked where Ariel is, read `GET /api/v1/study/ariel` at the time of the
-question. His flight follows the shared island clock. When `abroad` is true,
+When asked where Ariel is, call `get_ariel_location` at the time of the
+question. For his chart path, read `GET /api/v1/study/ariel`. His flight
+follows the shared island clock. When `abroad` is true,
 use `location.words` to answer in your own voice, for example, “Ariel is over
 Caliban’s Bay.” When `abroad` is false, `location` is null. If the lookup
 fails or gives no location, say his whereabouts are unknown.
